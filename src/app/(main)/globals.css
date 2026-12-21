@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
+@custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+
+@theme inline {
+  @keyframes collapsible-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(
+        --radix-collapsible-content-height,
+        var(--collapsible-panel-height, auto)
+      );
+    }
+  }
+  @keyframes collapsible-up {
+    from {
+      height: var(
+        --radix-collapsible-content-height,
+        var(--collapsible-panel-height, auto)
+      );
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: 1.5rem;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0rem;
+  --background: #FAF9F2;
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: #FFFFFF;
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: #000000;
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: #FDF0C4;
+  --muted-foreground: #525252;
+  --accent: #FACC15;
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #000000;
+  --input: #000000;
+  --ring: #2563EB;
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-primary: oklch(0.21 0.006 285.885);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: #FACC15;
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: #000000;
+  --sidebar-ring: oklch(0.705 0.015 286.067);
+}
+
+.dark {
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.552 0.016 285.938);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Concept Surgeon */
+:focus-visible { outline-color: var(--cs-second); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+
+/* ===== Neo-brutalist layer: one design language for chat + workspace ===== */
+/* Unlayered on purpose: beats Tailwind utilities from assistant-ui markup. */
+:root { --nb-shadow: 4px 4px 0 0 #000; --nb-shadow-sm: 2px 2px 0 0 #000; --nb-yellow: #FACC15; --nb-blue: #2563EB; --nb-cream: #FAF9F2; }
+
+/* scrollbars: thin, square, no arrows */
+* { scrollbar-width: thin; scrollbar-color: #000 transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #000; border: 3px solid var(--nb-cream); }
+::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+
+/* sidebar */
+[data-slot="sidebar-container"] { border-right: 2px solid #000 !important; }
+[data-slot="sidebar-inner"] { background: var(--cs-sidebar); }
+[data-slot="aui_thread-list-new"] {
+  background: #000 !important; color: #fff !important; border-radius: 0 !important;
+  font-family: var(--font-mono, ui-monospace, monospace); font-weight: 800; text-transform: uppercase; font-size: 12px !important; letter-spacing: .04em;
+  box-shadow: 3px 3px 0 0 var(--nb-yellow); height: 36px !important; margin-bottom: 6px;
+}
+[data-slot="aui_thread-list-new"]:hover { transform: translate(1px,1px); box-shadow: 2px 2px 0 0 var(--nb-yellow); }
+[data-slot="aui_thread-list-search"] input { border: 2px solid #000 !important; border-radius: 0 !important; background: var(--nb-cream) !important; box-shadow: none !important; font-size: 13px; }
+[data-slot="aui_thread-list-item"] { border-radius: 0 !important; border: 2px solid transparent; height: 36px !important; }
+[data-slot="aui_thread-list-item"]:hover { background: #FDF0C4 !important; border-color: #000; }
+[data-slot="aui_thread-list-item"][data-active] { background: var(--nb-yellow) !important; border-color: #000; box-shadow: var(--nb-shadow-sm); font-weight: 700; }
+[data-slot="aui_thread-list-item-trigger"] { border-radius: 0 !important; }
+
+/* thread */
+.aui-thread-root { background: var(--nb-cream) !important; }
+.aui-thread-welcome-message-inner { font-weight: 900 !important; font-size: 2rem !important; letter-spacing: -0.02em; }
+.aui-thread-welcome-message-inner::before {
+  content: "Path of Learning · tutor"; display: inline-block; margin-bottom: 10px; padding: 2px 8px;
+  font: 800 11px/1.6 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em;
+  background: var(--nb-yellow); border: 2px solid #000; box-shadow: var(--nb-shadow-sm);
+}
+.aui-thread-welcome-message-inner { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* composer */
+[data-slot="aui_composer-shell"] {
+  background: #fff !important; border: 2px solid #000 !important; border-radius: 0 !important;
+  box-shadow: var(--nb-shadow); transition: box-shadow .1s, transform .1s;
+}
+[data-slot="aui_composer-shell"]:focus-within { box-shadow: 4px 4px 0 0 var(--nb-blue); }
+.aui-composer-input::placeholder { font-family: var(--cs-mono); text-transform: uppercase; font-size: 13px; letter-spacing: .04em; }
+.aui-composer-send, .aui-composer-cancel {
+  border-radius: 0 !important; background: #000 !important; color: var(--nb-yellow) !important;
+  width: 34px !important; height: 34px !important; box-shadow: 2px 2px 0 0 var(--nb-yellow);
+}
+.aui-composer-send:disabled { background: #d4d4d4 !important; color: #737373 !important; box-shadow: none; }
+/* plain buttons in the composer bar; menus inside it (role=menu/listbox) keep their own styling */
+.aui-composer-action-start > button, .aui-composer-root button[aria-label*="ttach" i]:not([role="menuitem"]) { border-radius: 0 !important; border: 2px solid #000; background: #fff; }
+
+/* messages */
+.aui-user-message-content {
+  background: var(--nb-yellow) !important; border: 2px solid #000; border-radius: 0 !important;
+  box-shadow: var(--nb-shadow-sm); font-weight: 600;
+}
+[data-slot="aui_assistant-message-content"] { border-left: 4px solid #000; padding-left: 14px; }
+[data-slot="aui_assistant-message-footer"] button, .aui-user-action-bar-root button { border-radius: 0 !important; }
+
+/* suggestions = tutor choices */
+.aui-thread-followup-suggestions { gap: 8px !important; }
+.aui-thread-followup-suggestion, .aui-thread-welcome-suggestion {
+  background: #fff !important; border: 2px solid #000 !important; border-radius: 0 !important;
+  box-shadow: var(--nb-shadow-sm); padding: 6px 12px !important;
+  font: 800 12px/1.4 ui-monospace, monospace !important; text-transform: uppercase; letter-spacing: .03em;
+  transition: transform .08s, box-shadow .08s, background .08s;
+}
+.aui-thread-followup-suggestion:hover, .aui-thread-welcome-suggestion:hover { background: var(--nb-yellow) !important; transform: translate(-1px,-1px); box-shadow: 3px 3px 0 0 #000; }
+.aui-thread-followup-suggestion:active { transform: translate(2px,2px); box-shadow: none; }
+
+.aui-thread-scroll-to-bottom { border-radius: 0 !important; border: 2px solid #000 !important; box-shadow: var(--nb-shadow-sm); background: #fff !important; }
+
+/* popovers / menus / tooltips */
+[role="menu"], [data-slot="tooltip-content"], [data-slot="dialog-content"] { border-radius: 0 !important; border: 2px solid #000 !important; box-shadow: var(--nb-shadow) !important; }
+[role="menuitem"] { border-radius: 0 !important; }
+
+/* resizable divider */
+[data-slot="resizable-handle"] { width: 6px !important; background: #000 !important; }
+[data-slot="resizable-handle"] > div { background: var(--nb-yellow) !important; border: 2px solid #000 !important; border-radius: 0 !important; width: 14px; height: 28px; }
+[data-slot="resizable-handle"]:hover { background: var(--nb-blue) !important; }
+
+/* mobile sheet */
+[data-slot="sheet-content"] { border-left: 3px solid #000 !important; }
+
+/* settings: reduce motion */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* ---- learning highlights in tutor replies: 3 meanings, each with a second cue besides colour ---- */
+mark.hl { color: inherit; cursor: pointer; padding: 0 .15em; border-radius: 0; }
+mark.hl:hover, mark.hl:focus-visible { outline: 2px solid #000; outline-offset: 1px; }
+mark.hl-c { background: var(--cs-accent); font-weight: 800; box-shadow: inset 0 -2px 0 #000; }            /* core idea: yellow + bold + bar */
+mark.hl-t { background: transparent; color: var(--cs-second); font-weight: 700; text-decoration: underline 2px var(--cs-second); text-underline-offset: 3px; } /* new term: blue + underline */
+mark.hl-x { background: #FECACA; color: #7F1D1D; font-weight: 700; }                                /* trap: red + warning sign */
+mark.hl-x::before { content: '⚠\FE0E\00a0'; font-weight: 400; }
+.rt-code { font-family: var(--cs-mono); font-size: .9em; background: #F5F5F4; border: 1px solid #000; padding: 0 .25em; }
+.rt-pre { margin: .5em 0; padding: .6em .8em; background: #111; color: var(--cs-accent); border: 2px solid #000; overflow-x: auto; white-space: pre; font-size: .85em; }
+
+/* ---- theme: 4 colours set from Settings → Appearance (black ink and borders stay: neo-brutalism) ----
+   Tailwind's yellow / blue scales are mapped onto the accent / second colour, so every bg-yellow-300 etc. follows the theme. */
+:root {
+  --cs-accent: #FACC15; --cs-second: #2563EB; --cs-bg: #FAF9F2; --cs-sidebar: #FFFFFF;
+  --color-yellow-50: color-mix(in oklab, var(--cs-accent) 12%, #fff);
+  --color-yellow-100: color-mix(in oklab, var(--cs-accent) 25%, #fff);
+  --color-yellow-200: color-mix(in oklab, var(--cs-accent) 50%, #fff);
+  --color-yellow-300: var(--cs-accent);
+  --color-yellow-400: color-mix(in oklab, var(--cs-accent) 88%, #000);
+  --color-blue-50: color-mix(in oklab, var(--cs-second) 8%, #fff);
+  --color-blue-100: color-mix(in oklab, var(--cs-second) 15%, #fff);
+  --color-blue-200: color-mix(in oklab, var(--cs-second) 30%, #fff);
+  --color-blue-500: color-mix(in oklab, var(--cs-second) 85%, #fff);
+  --color-blue-600: var(--cs-second);
+  --color-blue-700: color-mix(in oklab, var(--cs-second) 85%, #000);
+  --background: var(--cs-bg); --sidebar: var(--cs-sidebar); --accent: var(--cs-accent); --sidebar-accent: var(--cs-accent);
+  --cs-font: ui-sans-serif, system-ui, sans-serif; --cs-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--cs-font); --font-mono: var(--cs-mono); --default-font-family: var(--cs-font); --default-mono-font-family: var(--cs-mono);
+  --ring: var(--cs-second); --nb-yellow: var(--cs-accent); --nb-blue: var(--cs-second); --nb-cream: var(--cs-bg);
+}
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+
+body { font-family: var(--cs-font); }
+
+/* saved answer → jump back: flash the message */
+@keyframes cs-flash { 0%, 60% { background: color-mix(in srgb, var(--cs-accent) 55%, transparent); box-shadow: 0 0 0 3px #000; } 100% { background: transparent; box-shadow: 0 0 0 0 transparent; } }
+.cs-flash { animation: cs-flash 2.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .cs-flash { animation-duration: .01s; outline: 3px solid #000; } }
+
+/* canvas full screen: only the canvas */
+.cs-canvas-fs [data-slot="sidebar-gap"], .cs-canvas-fs [data-slot="sidebar-container"], .cs-canvas-fs [data-app-header] { display: none !important; }
+
+/* "working" square (Claude-Code style): a square that turns and pulses */
+@keyframes cs-sq { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(90deg) scale(.7); } 100% { transform: rotate(180deg) scale(1); } }
+.cs-build-square { display: inline-block; width: 14px; height: 14px; background: #000; box-shadow: 2px 2px 0 0 #fff; animation: cs-sq 1.1s cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes cs-shim { 0% { background-position: 120% 0; } 100% { background-position: -20% 0; } }
+.cs-shimmer { color: transparent; background: linear-gradient(90deg, #737373 0%, #737373 40%, #000 50%, #737373 60%, #737373 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; animation: cs-shim 1.6s linear infinite; }
+@keyframes cs-prog { 0% { transform: translateX(-100%); width: 40%; } 100% { transform: translateX(260%); width: 40%; } }
+.cs-progress { animation: cs-prog 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cs-build-square, .cs-shimmer, .cs-progress { animation: none; } .cs-shimmer { color: #525252; } }
+/* course citation chip [p.14] */
+.cs-cite { display: inline-flex; align-items: center; margin: 0 1px; padding: 0 5px; border: 1.5px solid #000; background: var(--cs-second, #a5f3fc); font-family: var(--cs-mono, ui-monospace); font-size: 10px; font-weight: 900; line-height: 16px; vertical-align: 1px; cursor: pointer; box-shadow: 1px 1px 0 #000; }
+.cs-cite:hover { background: var(--cs-accent, #fde047); }
+/* explorable lessons: feedback motion */
+@keyframes cs-pop { 0% { transform: scale(.96); } 55% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.cs-pop { animation: cs-pop 380ms cubic-bezier(.2,.8,.2,1); }
+@keyframes cs-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.cs-shake { animation: cs-shake 380ms ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .cs-pop, .cs-shake { animation: none; } }
+/* handwritten notes: print only the paper */
+@media print {
+  .cs-note-toolbar { display: none !important; }
+  .cs-note { box-shadow: none !important; max-width: none !important; }
+  html, body { background: #fff !important; }
+  .h-svh { height: auto !important; }
+  .overflow-y-auto { overflow: visible !important; }
+}
+.cs-note .katex { font-size: 1em; }
+
+/* Markdown in chat answers */
+.rt-h { display: block; font-weight: 800; line-height: 1.25; margin: .7em 0 .25em; }
+.rt-h1 { font-size: 1.3em; } .rt-h2 { font-size: 1.18em; } .rt-h3 { font-size: 1.06em; } .rt-h4 { font-size: 1em; text-transform: uppercase; letter-spacing: .02em; }
+.rt-hr { border: 0; border-top: 2px solid #000; margin: .6em 0; }
+.rt-quote { display: block; border-left: 4px solid var(--cs-accent, #FACC15); padding: .1em .7em; margin: .2em 0; background: rgba(0,0,0,.03); }
+.rt-table { border-collapse: collapse; margin: .5em 0; font-size: .92em; white-space: normal; display: block; overflow-x: auto; }
+.rt-table th, .rt-table td { border: 2px solid #000; padding: .3em .6em; text-align: left; vertical-align: top; }
+.rt-table th { background: var(--cs-accent, #FACC15); font-weight: 800; }
+.rt-a { text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }

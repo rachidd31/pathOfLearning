@@ -1,0 +1,40 @@
+# dependencies / builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# secrets: every env file except the example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# local data: API keys saved from Settings, videos, widgets, notes, stickers
+.data/
+*.db
+*.db-journal
+*.sqlite
+
+# scratch / tools
+_to_delete/
+.promptfoo/
+.claude/settings.local.json
+__pycache__/
+*.pyc
+/media/
+
+# logs / OS / editors
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json

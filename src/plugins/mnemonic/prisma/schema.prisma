@@ -1,0 +1,166 @@
+generator client {
+  provider        = "prisma-client-js"
+  // Rust-free client: no engine binary to download; SQLite through libsql (prebuilt for Windows, no C++ build) (see lib/prisma.ts)
+  previewFeatures = ["queryCompiler", "driverAdapters"]
+  engineType      = "client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Hierarchy
+model Faculty {
+  id      String @id @default(cuid())
+  name    String @unique // e.g. "Faculté de Médecine"
+  filiere String // e.g. "Doctorat en Médecine"
+  cycle   String // e.g. "6 ans"
+  years   Year[]
+}
+
+model Year {
+  id        String     @id @default(cuid())
+  name      String     // e.g. "1ère année"
+  facultyId String
+  faculty   Faculty    @relation(fields: [facultyId], references: [id])
+  semesters Semester[]
+}
+
+model Semester {
+  id      String   @id @default(cuid())
+  name    String // e.g. "Semestre 7"
+  yearId  String?
+  year    Year?    @relation(fields: [yearId], references: [id])
+  modules Module[]
+}
+
+model Module {
+  id         String    @id @default(cuid())
+  name       String
+  semesterId String
+  semester   Semester  @relation(fields: [semesterId], references: [id])
+  elements   Element[]
+}
+
+model Element {
+  id         String     @id @default(cuid())
+  name       String
+  slug       String?    @unique // SEO-friendly identifier
+  moduleId   String
+  module     Module     @relation(fields: [moduleId], references: [id])
+  questions  Question[]
+  sourceId   String?    // ID from scraper (e.g. "10626")
+  // memory workspace: an Element is a folder; folders nest
+  parentId   String?
+  parent     Element?   @relation("ElementTree", fields: [parentId], references: [id])
+  children   Element[]  @relation("ElementTree")
+}
+
+// Content
+model Question {
+  id             String          @id @default(cuid())
+  text           String
+  options        Json            // JSON: array of {text: string, correct: boolean}
+  correctAnswers String?         // Optional: just for redundancy or if needed
+  difficulty     String          @default("MEDIUM") // EASY, MEDIUM, HARD
+  elementId      String
+  element        Element         @relation(fields: [elementId], references: [id])
+  tags           Tag[]
+  themes         Theme[]         // Cross-module categorization (e.g. "Cardiology")
+  mnemonics      AidMemoire[]
+  comments       Comment[]
+  learningStats  LearningStat[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+  // cards made in the chat
+  hint           String?         // memory trick / clue
+  cardType       String?         // definition | qa | qcm | cloze | trap | example
+  media          Json?           // [{ kind: image|audio, src: data URL }]
+  source         Json?           // { sessionId, message, concept } in the learning workspace
+}
+
+model Theme {
+  id        String     @id @default(cuid())
+  name      String     @unique // e.g., "Cardiologie", "Infectiologie"
+  questions Question[]
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  questions Question[]
+}
+
+model AidMemoire {
+  id          String   @id @default(cuid())
+  mnemonic    String
+  explanation String
+  visualPrompt String?
+  imageUrl    String?
+  style       String
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id])
+  votes       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  text       String
+  authorName String?
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+// Learning Features
+model LearningSession {
+  id                String         @id @default(cuid())
+  startTime         DateTime       @default(now())
+  endTime           DateTime?
+  questionsAnswered Int            @default(0)
+  correctAnswers    Int            @default(0)
+  totalQuestions    Int?           // Target questions for session
+  stats             LearningStat[]
+}
+
+model LearningStat {
+  id           String           @id @default(cuid())
+  questionId   String
+  question     Question         @relation(fields: [questionId], references: [id])
+  sessionId    String?
+  session      LearningSession? @relation(fields: [sessionId], references: [id])
+  mastery      Int              @default(0) // 0 to 3
+  lastReviewed DateTime         @default(now())
+  nextReview   DateTime?
+  reviewCount  Int              @default(0)
+  easeFactor   Float            @default(2.5)
+}
+
+// Memory workspace: games are plugins (built-in = a route in the app, custom = a sandboxed HTML page made from the chat)
+model Game {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  icon        String   @default("🎮")
+  kind        String   @default("custom") // builtin | custom
+  route       String?  // built-in games: their page
+  html        String?  // custom games: the whole page
+  active      Boolean  @default(true)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+}
+
+// Every change or deletion of a folder, question or game keeps the previous state here, so it can be brought back.
+model Revision {
+  id        String   @id @default(cuid())
+  entity    String   // folder | question | game
+  entityId  String
+  action    String   // update | delete | restore
+  label     String   @default("")
+  data      Json
+  createdAt DateTime @default(now())
+}

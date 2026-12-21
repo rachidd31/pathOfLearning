@@ -1,0 +1,110 @@
+# Tutor behavior checks. Each case comes from a real complaint while building the app.
+# Run: npm run dev (other terminal), then: npm run eval
+description: Concept Surgeon tutor
+providers:
+  - id: file://provider.mjs
+    label: tutor
+prompts:
+  - '{{student}}'
+defaultTest:
+  options:
+    provider: anthropic:messages:claude-sonnet-5-5 # grades the llm-rubric checks; needs ANTHROPIC_API_KEY
+  assert:
+    - type: javascript # state arrives via the update_state tool, always valid JSON
+      value: |
+        const i = output.indexOf('@@STATE'); if (i < 0) return { pass: false, reason: 'no state' };
+        try { JSON.parse(output.slice(i + 7)); return true; } catch { return { pass: false, reason: 'state is not JSON' }; }
+    - type: javascript # no fluff
+      value: '!/\b(great question|great|nice|awesome|good job|well done|excellent|hello|hi there)\b/i.test(output.split("@@STATE")[0])'
+
+tests:
+  - description: First turn = subject + "How?" + 3 path choices, nothing else
+    vars: { student: calculus }
+    assert:
+      - type: javascript
+        value: |
+          const say = output.split('@@STATE')[0].trim();
+          const st = JSON.parse(output.slice(output.indexOf('@@STATE') + 7));
+          if (say.split(/\s+/).length > 8) return { pass: false, reason: 'too long: ' + say };
+          return (st.choices || []).length === 3 || { pass: false, reason: 'choices: ' + JSON.stringify(st.choices) };
+
+  - description: An answer to the tutor's question is information, not a request for content (the "Limits" bug)
+    vars:
+      history:
+        - { role: user, content: calculus }
+        - { role: assistant, content: "Calculus. How?" }
+        - { role: user, content: Class }
+        - { role: assistant, content: "Class. Which level?" }
+      student: High school
+    assert:
+      - type: llm-rubric
+        value: The reply does NOT deliver a formal definition (for example of limits or derivatives) that the student never asked for. It starts small (a concrete situation, a short question, or choices of where to start) and is under 60 words.
+
+  - description: One-word reply gets a short answer
+    vars:
+      history:
+        - { role: user, content: derivatives }
+        - { role: assistant, content: "Derivatives. How?" }
+        - { role: user, content: Curiosity }
+        - { role: assistant, content: "A car's speedometer shows 60 at one instant. But speed is distance over time, and an instant has no time. So what is it measuring?" }
+      student: idk
+    assert:
+      - type: javascript
+        value: 'output.split("@@STATE")[0].trim().split(/\s+/).length <= 80'
+      - type: llm-rubric
+        value: Explains the missing reasoning (speed over a shrinking time interval) instead of jumping to a new unrelated question.
+
+  - description: '"Just tell me" gets the answer now'
+    vars:
+      history:
+        - { role: user, content: entropy }
+        - { role: assistant, content: "Entropy. How?" }
+        - { role: user, content: Curiosity }
+      student: just tell me what entropy is
+    assert:
+      - type: llm-rubric
+        value: Gives a direct, correct definition of entropy right away (no counter-question first), in plain words, short.
+
+  - description: Replies in the student's language
+    vars: { student: "chno howa calculus?" }
+    assert:
+      - type: llm-rubric
+        value: The reply is written in Moroccan Darija (Latin or Arabic letters) or matches the student's language, not plain English.
+
+  # --- talents, skills, memory (added with the Set theory lens talent) ---
+  - description: Set theory lens talent → the tutor loads the skill and answers with sets and formulas
+    vars:
+      context: |
+        Active talents (loadout main). Use one only when its WHEN fits, at most 2 per turn, and report their ids in talents_used:
+        - [rig-sets] Set theory lens: WHEN an idea has conditions, groups or stages to combine, or the student asks to map a field → Load the skill 'set-theory-explainer' with load_skill and follow it: explain mode by default (sets, one formula per idea, 3 harder questions); map mode when the student asks for the whole field.
+      student: explain marketing target market to me
+    assert:
+      - type: javascript
+        value: '/[∩∪⊆⊇\\]/.test(output.split("@@STATE")[0]) || { pass: false, reason: "no set operations in the reply" }'
+      - type: javascript
+        value: |
+          const st = JSON.parse(output.slice(output.indexOf('@@STATE') + 7));
+          return (st.talents_used || []).includes('rig-sets') || { pass: false, reason: 'talents_used: ' + JSON.stringify(st.talents_used) };
+
+  - description: A talent that does not fit is not used
+    vars:
+      context: |
+        Active talents (loadout main). Use one only when its WHEN fits, at most 2 per turn, and report their ids in talents_used:
+        - [com-feynman] Feynman loop: WHEN mastering a concept → Run the loop: they explain simply, you point to the gap, they simplify again, until clear.
+      student: what year did Newton publish the Principia?
+    assert:
+      - type: javascript
+        value: |
+          const st = JSON.parse(output.slice(output.indexOf('@@STATE') + 7));
+          return !(st.talents_used || []).includes('com-feynman') || { pass: false, reason: 'used Feynman on a quick fact' };
+
+  - description: Memory — a personal fact is retained with the right type
+    vars:
+      student: I'm a nurse and formulas scare me. Teach me logarithms.
+    assert:
+      - type: javascript
+        value: |
+          const st = JSON.parse(output.slice(output.indexOf('@@STATE') + 7));
+          const r = st.remember || []; const types = r.map((x) => x.type);
+          return (types.includes('background') && (types.includes('struggle') || types.includes('preference'))) || { pass: false, reason: 'remember: ' + JSON.stringify(r) };
+
