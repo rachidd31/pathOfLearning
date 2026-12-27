@@ -4,6 +4,8 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEMO } from './demo-mode';
+import { currentVisitor } from './visitor-key';
 
 export type Tier = 'quick' | 'default' | 'complex';
 export type Task = 'chat' | 'concept' | 'roadmap' | 'lens' | 'memory';
@@ -50,9 +52,27 @@ const DEFAULTS: Config = {
 };
 
 const FILE = path.join(process.cwd(), '.data', 'config.json');
-export const writable = !process.env.VERCEL && process.env.SETTINGS_READONLY !== '1';
+export const writable = !DEMO && !process.env.VERCEL && process.env.SETTINGS_READONLY !== '1';
+
+// env vars are the owner's keys: never used in demo mode, where every call runs on the visitor's key
+const env = (name?: string) => (name && !DEMO ? process.env[name] : undefined);
+
+// demo: the visitor's provider and model for every tier; nothing from the owner's file or env
+function demoConfig(): Config {
+  const v = currentVisitor();
+  const ref: ModelRef = v ? { provider: v.provider, model: v.model } : DEFAULTS.llm.default;
+  return {
+    providers: v ? { [v.provider]: { apiKey: v.key } } : {},
+    llm: { quick: ref, default: ref, complex: ref },
+    tasks: { ...DEFAULTS.tasks },
+    embedding: null,
+    image: null,
+    search: { provider: 'none', keys: {}, tutorCanSearch: false }
+  };
+}
 
 export function readConfig(): Config {
+  if (DEMO) return demoConfig();
   let saved: Partial<Config> = {};
   try { saved = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
   return {
@@ -73,15 +93,15 @@ export function writeConfig(next: Config) {
 
 export function providerKey(cfg: Config, id: ProviderId): string | undefined {
   const p = PROVIDERS[id];
-  return cfg.providers[id]?.apiKey || (p.env ? process.env[p.env] : undefined) || undefined;
+  return cfg.providers[id]?.apiKey || env(p.env) || undefined;
 }
 export function providerBase(cfg: Config, id: ProviderId): string | undefined {
   const p = PROVIDERS[id];
-  return cfg.providers[id]?.baseURL || (p.baseEnv ? process.env[p.baseEnv] : undefined) || p.defaultBase;
+  return cfg.providers[id]?.baseURL || env(p.baseEnv) || p.defaultBase;
 }
 export function searchKey(cfg: Config, id: SearchId): string | undefined {
   if (id === 'none') return undefined;
-  return cfg.search.keys[id] || process.env[SEARCH[id].env] || undefined;
+  return cfg.search.keys[id] || env(SEARCH[id].env) || undefined;
 }
 
 const mask = (k?: string) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : null);
@@ -90,7 +110,7 @@ const mask = (k?: string) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : null);
 /** a provider can be called: has its key (or, for keyless ones, a base URL) */
 export function providerReady(cfg: Config, id: ProviderId): boolean {
   const p = PROVIDERS[id]; if (!p) return false;
-  return p.needsKey ? !!providerKey(cfg, id) : !!(cfg.providers[id]?.baseURL || (p.baseEnv && process.env[p.baseEnv]));
+  return p.needsKey ? !!providerKey(cfg, id) : !!(cfg.providers[id]?.baseURL || env(p.baseEnv));
 }
 
 export function publicConfig() {
@@ -98,10 +118,10 @@ export function publicConfig() {
   const providers = Object.fromEntries((Object.keys(PROVIDERS) as ProviderId[]).map((id) => {
     const p = PROVIDERS[id];
     const fileKey = cfg.providers[id]?.apiKey;
-    const envKey = p.env ? process.env[p.env] : undefined;
+    const envKey = env(p.env);
     const key = fileKey || envKey;
     const base = providerBase(cfg, id);
-    const ready = p.needsKey ? !!key : !!(cfg.providers[id]?.baseURL || (p.baseEnv && process.env[p.baseEnv]));
+    const ready = p.needsKey ? !!key : !!(cfg.providers[id]?.baseURL || env(p.baseEnv));
     return [id, { ...p, env: p.env || null, ready, keyMask: mask(key), keySource: fileKey ? 'saved' : envKey ? 'env' : null, baseURL: base || '' }];
   }));
   const search = {

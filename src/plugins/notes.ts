@@ -1,12 +1,10 @@
 // Handwritten notes (Notability look): the tutor writes the note as JSON blocks; NotePage draws it on paper with
 // handwriting fonts, pen colors and hand-drawn marks. The student's pen strokes are saved with the note.
 import 'server-only';
-import fs from 'node:fs';
-import path from 'node:path';
 import { tool, jsonSchema } from 'ai';
+import { readText, writeText } from '@/lib/artifact-store';
 import { searchIllustrations, locateParts } from '@/lib/illustrations';
 
-const DIR = path.join(process.cwd(), '.data', 'notes');
 export const validId = (id: string) => /^[a-z0-9]{4,30}$/.test(id);
 const TYPES = ['heading', 'text', 'bullets', 'box', 'mnemonic', 'table', 'flow', 'compare', 'sticky', 'formula', 'divider', 'figure', 'diagram', 'hub', 'strip', 'sticker'];
 
@@ -34,8 +32,8 @@ export async function resolveImages(blocks: any[]) {
   }
   return [...credits];
 }
-export const readNote = (id: string) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, id + '.json'), 'utf8')); } catch { return null; } };
-export function writeNote(id: string, n: any) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, id + '.json'), JSON.stringify(n)); }
+export async function readNote(id: string) { if (!validId(id)) return null; try { const t = await readText(`notes/${id}.json`); return t ? JSON.parse(t) : null; } catch { return null; } }
+export async function writeNote(id: string, n: any) { if (!validId(id)) throw new Error('bad id'); await writeText(`notes/${id}.json`, JSON.stringify(n)); }
 export async function saveNote(note: any) {
   if (!note || !Array.isArray(note.blocks) || !note.blocks.length) return { ok: false as const, error: 'note.blocks must be a non-empty array' };
   const bad = note.blocks.find((b: any) => !TYPES.includes(b?.type)); if (bad) return { ok: false as const, error: `unknown block type "${bad?.type}". Use ${TYPES.join(', ')}.` };
@@ -43,7 +41,7 @@ export async function saveNote(note: any) {
   const credits = await resolveImages(note.blocks);
   const n = { credits, title: String(note.title || 'Notes').slice(0, 80), subtitle: note.subtitle ? String(note.subtitle).slice(0, 160) : undefined, paper: ['lined', 'grid', 'dots', 'plain', 'dark'].includes(note.paper) ? note.paper : 'lined', highlight: note.highlight, blocks: note.blocks.slice(0, 60), strokes: [], at: Date.now() };
   if (JSON.stringify(n).length > 200_000) return { ok: false as const, error: 'note too big' };
-  writeNote(id, n); return { ok: true as const, id };
+  await writeNote(id, n); return { ok: true as const, id };
 }
 
 export const NOTES_GUIDE = `A handwritten study note, like the best Notability/GoodNotes notes: dense but airy, colorful, visual, made for revision.

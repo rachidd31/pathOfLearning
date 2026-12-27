@@ -2,6 +2,8 @@ import { generateText, embed, generateImage } from 'ai';
 import { readConfig, providerKey, providerBase, PROVIDERS, type ProviderId, type SearchId, type Tier } from '@/lib/config';
 import { languageModel, embeddingModelFor, imageModelFor } from '@/lib/models';
 import { webSearch } from '@/lib/search';
+import { withVisitor, redact } from '@/lib/visitor-key';
+import { DEMO, isDemoProvider } from '@/lib/demo-mode';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -27,7 +29,8 @@ async function listModels(id: ProviderId): Promise<string[]> {
   }
 }
 
-export async function POST(req: Request) {
+export const POST = (req: Request) => withVisitor(req, () => handle(req));
+async function handle(req: Request) {
   const origin = req.headers.get('origin');
   if (origin && origin !== new URL(req.url).origin) return Response.json({ ok: false, message: 'forbidden' }, { status: 403 });
   const { kind, id } = (await req.json()) as Body;
@@ -36,6 +39,7 @@ export async function POST(req: Request) {
   try {
     if (kind === 'provider') {
       if (!id || !(id in PROVIDERS)) throw new Error('Unknown provider');
+      if (DEMO && !isDemoProvider(id)) throw new Error('Not available in the online demo');
       const models = await listModels(id as ProviderId);
       return Response.json({ ok: true, ms: Date.now() - t0, models: models.slice(0, 400), message: `${models.length} models available` });
     }
@@ -61,6 +65,6 @@ export async function POST(req: Request) {
     }
     throw new Error('Unknown test');
   } catch (e) {
-    return Response.json({ ok: false, ms: Date.now() - t0, message: e instanceof Error ? e.message.slice(0, 300) : 'Failed' });
+    return Response.json({ ok: false, ms: Date.now() - t0, message: redact(e).slice(0, 300) || 'Failed' });
   }
 }

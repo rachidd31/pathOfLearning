@@ -8,6 +8,8 @@ function pickedModel(m?: { provider: string; model: string }) {
   try { return languageModel({ provider: m.provider as ProviderId, model: m.model }, readConfig()); } catch { return null; }
 }
 import { readConfig, searchKey } from '@/lib/config';
+import { DEMO } from '@/lib/demo-mode';
+import { withVisitor, currentVisitor, redact, noKey } from '@/lib/visitor-key';
 import { webSearch } from '@/lib/search';
 import { skillIndex, getSkill } from '@/lib/skills';
 import { STATE_SCHEMA } from '@/lib/tutor-rules';
@@ -27,7 +29,10 @@ type InMessage = { role: 'user' | 'assistant'; content: string };
 // POST { messages, tier?, task?, images?: string[] (data URLs, attached to the last user message) }
 // Streams plain text. The tutor's state arrives as a validated update_state tool call and is appended
 // as "\n@@STATE\n{json}" so the client keeps one simple format.
-export async function POST(req: Request) {
+export const POST = (req: Request) => withVisitor(req, () => handle(req));
+
+async function handle(req: Request) {
+  if (DEMO && !currentVisitor()) return noKey();
   const { messages, tier, task, images, model, aside } = (await req.json()) as { messages: InMessage[]; tier?: Tier; task?: Task; images?: string[]; model?: { provider: string; model: string }; aside?: boolean };
   if (!Array.isArray(messages) || !messages.length) return Response.json({ code: 'bad_request', message: 'messages required' }, { status: 400 });
 
@@ -41,7 +46,9 @@ export async function POST(req: Request) {
 
   let state: unknown = null;
   const cfg = readConfig();
-  const off = new Set(readExt().disabled);
+  // demo: no memory workspace (one database shared by every visitor) and no server-side Python Manim
+  // (it runs model-written code on the server); manim-web scenes run in the visitor's browser instead
+  const off = new Set([...readExt().disabled, ...(DEMO ? ['memory', 'manim'] : [])]);
   const canSearch = !off.has('search') && cfg.search.tutorCanSearch && cfg.search.provider !== 'none' && !!searchKey(cfg, cfg.search.provider);
   const index = skillIndex().split('\n').filter((l) => l && !off.has(l.slice(2).split(':')[0])).join('\n');
   const mst = off.has('manim') ? null : await manimStatus();
@@ -101,19 +108,19 @@ export async function POST(req: Request) {
       tools,
       stopWhen: [isStepCount(8), hasToolCall('update_state')],
       maxOutputTokens: 12000, // a game written from the chat is a whole HTML page
-      onError: ({ error }) => console.error('[tutor]', error)
+      onError: ({ error }) => console.error('[tutor]', DEMO ? redact(error) : error)
     });
     const stream = new ReadableStream<string>({
       async start(ctrl) {
         try {
           for await (const t of result.textStream) ctrl.enqueue(t);
           if (state) ctrl.enqueue('\n@@STATE\n' + JSON.stringify(state));
-        } catch (e) { console.error('[tutor stream]', e); }
+        } catch (e) { console.error('[tutor stream]', DEMO ? redact(e) : e); }
         ctrl.close();
       }
     });
     return createTextStreamResponse({ stream });
   } catch (e) {
-    return Response.json({ code: 'error', message: e instanceof Error ? e.message : 'unknown' }, { status: 500 });
+    return Response.json({ code: 'error', message: redact(e) }, { status: 500 });
   }
 }

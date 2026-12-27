@@ -1,34 +1,36 @@
 // Interactive widgets: the tutor writes a small self-contained page (plain HTML/canvas) or a manim-web scene
 // (Manim in the browser, draggable/clickable). Stored in .data/widgets/<id>/, served sandboxed by /api/widgets/<id>,
-// shown in the chat as a card and opened in the canvas. A page that throws is sent back to the model to fix.
+// (or a private Vercel Blob on a hosted demo, see lib/artifact-store), shown in the chat as a card and opened in the canvas. A page that throws is sent back to the model to fix.
 import 'server-only';
-import fs from 'node:fs';
-import path from 'node:path';
 import { tool, jsonSchema, generateText } from 'ai';
 import { modelChain } from '@/lib/models';
+import { readText, writeText } from '@/lib/artifact-store';
+import { redact } from '@/lib/visitor-key';
 
 export type WidgetKind = 'html' | 'manim-web';
 export type WidgetMeta = { id: string; title: string; kind: WidgetKind; version: number; at: number; fixes: number };
-const DIR = path.join(process.cwd(), '.data', 'widgets');
-const dir = (id: string) => path.join(DIR, id);
 export const validId = (id: string) => /^[a-z0-9]{4,30}$/.test(id);
 
-export function readWidget(id: string): (WidgetMeta & { code: string }) | null {
-  try { const m = JSON.parse(fs.readFileSync(path.join(dir(id), 'meta.json'), 'utf8')) as WidgetMeta; return { ...m, code: fs.readFileSync(path.join(dir(id), `v${m.version}.txt`), 'utf8') }; } catch { return null; }
+export async function readWidget(id: string): Promise<(WidgetMeta & { code: string }) | null> {
+  if (!validId(id)) return null;
+  try {
+    const meta = await readText(`widgets/${id}/meta.json`); if (!meta) return null;
+    const m = JSON.parse(meta) as WidgetMeta; const code = await readText(`widgets/${id}/v${m.version}.txt`);
+    return code === null ? null : { ...m, code };
+  } catch { return null; }
 }
-function write(m: WidgetMeta, code: string) {
-  fs.mkdirSync(dir(m.id), { recursive: true });
-  fs.writeFileSync(path.join(dir(m.id), `v${m.version}.txt`), code);
-  fs.writeFileSync(path.join(dir(m.id), 'meta.json'), JSON.stringify(m));
+async function write(m: WidgetMeta, code: string) {
+  await writeText(`widgets/${m.id}/v${m.version}.txt`, code); // the code first: meta never points at a missing version
+  await writeText(`widgets/${m.id}/meta.json`, JSON.stringify(m));
 }
 const clean = (code: string) => code.replace(/^\s*```[a-z]*\s*\n/i, '').replace(/\n```\s*$/, '').trim();
 
-export function saveWidget(kind: WidgetKind, title: string, code: string) {
+export async function saveWidget(kind: WidgetKind, title: string, code: string) {
   const c = clean(code);
   if (c.length > 250_000) return { ok: false as const, error: 'Too big (max 250 KB). Make it simpler.' };
   if (kind === 'html' && !/<(html|body|canvas|svg|div|script)/i.test(c)) return { ok: false as const, error: 'Send a full HTML page.' };
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  write({ id, title: title.slice(0, 80) || 'Interactive', kind, version: 1, at: Date.now(), fixes: 0 }, c);
+  await write({ id, title: title.slice(0, 80) || 'Interactive', kind, version: 1, at: Date.now(), fixes: 0 }, c);
   return { ok: true as const, id };
 }
 
@@ -105,12 +107,12 @@ const describe = (k: WidgetKind) => k === 'html'
 export const widgetTool = (kind: WidgetKind) => tool({
   description: `${describe(kind)}\nOn success put the returned marker alone on its own line in your reply (the student sees a card and it opens in the canvas), then say in one or two lines what to try. If it errors later, the app sends it back to be fixed automatically.`,
   inputSchema: jsonSchema<{ title: string; code: string }>({ type: 'object', properties: { title: { type: 'string' }, code: { type: 'string', description: kind === 'html' ? 'The full HTML page' : 'Body of async (M, container, ui, W, H, FIT) => { … }' } }, required: ['title', 'code'], additionalProperties: false }),
-  execute: async ({ title, code }) => { const r = saveWidget(kind, title, code); return r.ok ? { ok: true, marker: `[widget:${r.id}]` } : r; }
+  execute: async ({ title, code }) => { const r = await saveWidget(kind, title, code); return r.ok ? { ok: true, marker: `[widget:${r.id}]` } : r; }
 });
 
 /** a page that threw: the model rewrites it, saved as a new version */
 export async function fixWidget(id: string, error: string) {
-  const w = readWidget(id); if (!w) return { error: 'not found' };
+  const w = await readWidget(id); if (!w) return { error: 'not found' };
   let last = '';
   for (const { model } of modelChain('default', 'chat').slice(0, 2)) {
     try {
@@ -122,8 +124,8 @@ CODE:
 ${w.code}
 Reply with ONLY the full corrected ${w.kind === 'html' ? 'HTML page' : 'function body'}, no explanation.` });
       const fenced = text.match(/```[a-z]*\s*\n([\s\S]*?)```/i); const c = clean(fenced ? fenced[1] : text);
-      if (c.length > 20) { const m: WidgetMeta = { ...w, version: w.version + 1, fixes: w.fixes + 1, at: Date.now() }; write(m, c); return { ok: true, version: m.version }; }
-    } catch (e) { last = e instanceof Error ? e.message : String(e); console.error('[widget fix]', last); }
+      if (c.length > 20) { const m: WidgetMeta = { ...w, version: w.version + 1, fixes: w.fixes + 1, at: Date.now() }; await write(m, c); return { ok: true, version: m.version }; }
+    } catch (e) { last = redact(e); console.error('[widget fix]', last); }
   }
   return { error: `Could not fix it automatically${last ? `: ${last.slice(0, 200)}` : ' (no model answered)'}.` };
 }

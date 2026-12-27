@@ -46,6 +46,7 @@ import { Thread } from '@/components/assistant-ui/elements/thread.aui';
 import { ThreadList } from '@/components/assistant-ui/elements/thread-list.aui';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarInset, SidebarTrigger, SidebarRail } from '@/components/ui/sidebar';
 import { ProfileMenu, SettingsDialog, useSettings, settingsContext, SETTINGS_KEY } from '@/components/settings';
+import { DemoKeyButton } from '@/components/demo-key';
 
 // ============================================================
 // 0. ICONS (lucide shapes, inline)
@@ -2345,6 +2346,7 @@ Energy signals: reply took ${meta.secs}s; length ${meta.len} chars; short replie
               <span className="truncate font-mono text-sm font-black uppercase tracking-wide">{threadTopic?.term || 'New topic'}</span>
               {ride.dest && <span className="hidden shrink-0 border-2 border-black bg-yellow-300 px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000] sm:inline">→ {ride.dest} · {ride.arrived ? 'arrived' : stopsLeft === null ? 'route pending' : stopsLeft === 0 ? 'last stop' : `${stopsLeft} stop${stopsLeft === 1 ? '' : 's'} away`}</span>}
             </div>
+            <DemoKeyButton />
             {tutorState === 'off' && <span className="border-2 border-black bg-red-300 px-2 py-0.5 font-mono text-[10px] font-black uppercase">Tutor off</span>}
             <button type="button" onClick={() => (activeTool === 'cards' ? setActiveTab('chat') : openCards())} aria-pressed={activeTool === 'cards'} aria-label="Cards for memory" title="Cards for memory: wrap up this chat, review, send"
               className={`relative flex h-9 shrink-0 items-center gap-1.5 border-2 border-black px-2.5 font-mono text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000] ${activeTool === 'cards' ? 'bg-[var(--cs-accent)]' : 'bg-white hover:bg-[var(--cs-accent)]'}`}>

@@ -6,8 +6,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { generateText } from 'ai';
 import { modelChain } from '@/lib/models';
+import { dataDir } from '@/lib/artifact-store';
 
-const DIR = path.join(process.cwd(), '.data', 'stickers');
+const DIR = path.join(dataDir(), 'stickers'); // a cache: /tmp on Vercel
 const INDEX = path.join(DIR, 'index.json');
 const SERVIER = process.env.SERVIER_BASE || 'https://smart.servier.com';
 const COMMONS = process.env.COMMONS_API || 'https://commons.wikimedia.org/w/api.php';

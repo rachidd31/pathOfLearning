@@ -1,6 +1,8 @@
 import { generateText } from 'ai';
 import { modelChain, type Tier, type Task } from '@/lib/models';
 import { PROVIDERS, type ModelRef } from '@/lib/config';
+import { DEMO } from '@/lib/demo-mode';
+import { withVisitor, currentVisitor, redact, noKey } from '@/lib/visitor-key';
 
 export const maxDuration = 120;
 
@@ -31,7 +33,10 @@ const okRef = (m?: { provider?: string; model?: string } | null): ModelRef | nul
   m && typeof m.model === 'string' && /^[\w.:/@+-]{1,120}$/.test(m.model) && typeof m.provider === 'string' && m.provider in PROVIDERS ? (m as ModelRef) : null;
 
 // POST { prompt, tier?, task?, model? (the thread's picked model, used as a fallback) } → the JSON value
-export async function POST(req: Request) {
+export const POST = (req: Request) => withVisitor(req, () => handle(req));
+
+async function handle(req: Request) {
+  if (DEMO && !currentVisitor()) return noKey();
   const { prompt, tier, task, model, images, maxTokens } = (await req.json()) as { prompt: string; tier?: Tier; task?: Task; model?: ModelRef; images?: string[]; maxTokens?: number };
   // images (data URLs, e.g. scanned PDF pages) go with the prompt to a multimodal model
   const pics = Array.isArray(images) ? images.filter((x) => typeof x === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(x)).slice(0, 8) : [];
@@ -48,7 +53,7 @@ export async function POST(req: Request) {
       const { text } = await generateText({ model: m, instructions: 'Reply with ONLY valid JSON. No markdown fences, no commentary.', ...input, maxOutputTokens: out });
       return Response.json(parseLoose(text));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'unknown';
+      const msg = redact(e);
       errors.push(`${ref.model}: ${msg.slice(0, 160)}`);
       console.error('[tutor/json]', ref.provider, ref.model, msg);
     }
