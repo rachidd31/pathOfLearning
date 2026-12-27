@@ -211,6 +211,10 @@ Reading scans, labelling figures and placing illustration arrows need a model th
 
 ---
 
+### Online demo
+
+To host a public demo where visitors bring their own API key, see [docs/DEMO.md](docs/DEMO.md).
+
 ## 🏗️ Architecture
 
 ```mermaid

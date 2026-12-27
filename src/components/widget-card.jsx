@@ -4,6 +4,7 @@
 // and are sent to the model to fix (automatically up to 2 times).
 import React, { useEffect, useRef, useState } from 'react';
 import { MousePointerClick, Shapes, Maximize2, RotateCcw, Code2, Wrench, AlertTriangle } from 'lucide-react';
+import { byokHeaders } from '@/lib/byok-client';
 
 const btn = 'inline-flex items-center gap-1.5 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000] hover:bg-[var(--cs-accent)] disabled:opacity-40';
 export const openWidget = (id, title) => window.dispatchEvent(new CustomEvent('cs-open-widget', { detail: { id, title } }));
@@ -40,7 +41,7 @@ export function WidgetPanel({ id, title }) {
   const autoFixed = useRef(0);
   const fix = async (message) => {
     setState('fixing');
-    const r = await fetch(`/api/widgets/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: message || err }) }).then((x) => x.json()).catch(() => ({ error: 'network' }));
+    const r = await fetch(`/api/widgets/${id}`, { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ error: message || err }) }).then((x) => x.json()).catch(() => ({ error: 'network' }));
     if (r.ok) { setErr(''); setCode(null); setState('loading'); setBump((b) => b + 1); } else { setState('error'); setErr((e) => e + `\n(${r.error})`); }
   };
   useEffect(() => {

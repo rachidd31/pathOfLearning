@@ -4,6 +4,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createGateway } from 'ai';
+import { DEMO } from './demo-mode';
 import { readConfig, providerKey, providerBase, providerReady, PROVIDERS, type Config, type ModelRef, type ProviderId, type Task, type Tier } from './config';
 
 export type { Tier, Task };
@@ -11,6 +12,9 @@ export type { Tier, Task };
 function provider(cfg: Config, id: ProviderId) {
   const apiKey = providerKey(cfg, id);
   const baseURL = providerBase(cfg, id);
+  // demo: a provider SDK given no key would fall back to the owner's env key (or, for the AI Gateway, the
+  // deployment's own Vercel credentials): refuse instead, and allow only the fixed-address providers
+  if (DEMO && (!apiKey || id === 'ollama' || id === 'custom')) throw new Error('no visitor key for ' + id);
   switch (id) {
     case 'anthropic': return createAnthropic({ apiKey });
     case 'openai': return createOpenAI({ apiKey });

@@ -11,6 +11,7 @@ import { HighlightContext } from '@/components/rich-text';
 const images = new SimpleImageAttachmentAdapter();
 import { Thread } from '@/components/assistant-ui/elements/thread.aui';
 import { EyeOff, Trash2 } from 'lucide-react';
+import { byokHeaders } from '@/lib/byok-client';
 
 /** the side chat's messages, kept by the app in memory (never in localStorage) */
 export function AsidePanel({ state, setState, model, openExtensions }) {
@@ -22,7 +23,7 @@ export function AsidePanel({ state, setState, model, openExtensions }) {
     const ctl = new AbortController(); abort.current = ctl; let out = '';
     const put = (t, done) => setState((s) => { const m = [...s.messages]; m[m.length - 1] = { role: 'assistant', text: t, streaming: !done }; return { ...s, messages: m, busy: !done }; });
     try {
-      const res = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
+      const res = await fetch('/api/tutor', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), signal: ctl.signal,
         body: JSON.stringify({ aside: true, task: 'chat', model: model || undefined, images: pics.length ? pics : undefined, messages: next.filter((m) => !m.streaming && m.text).map((m) => ({ role: m.role, content: m.text })) }) });
       if (!res.ok || !res.body) { let msg = 'The model is not available.'; try { msg = (await res.json()).message || msg; } catch {} put(msg, true); return; }
       const rd = res.body.getReader(); const dec = new TextDecoder();

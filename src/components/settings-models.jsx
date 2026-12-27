@@ -2,6 +2,7 @@
 // Settings → Models & services. Keys go to the server (/api/settings) and never come back to the browser.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Loader2, Play, Trash2 } from 'lucide-react';
+import { byokHeaders } from '@/lib/byok-client';
 
 /* ---------- shared bits (same look as settings.jsx) ---------- */
 export const Card = ({ title, right, children }) => (
@@ -53,7 +54,7 @@ export function useServerConfig(open) {
   };
   const test = async (kind, id) => {
     try {
-      const r = await fetch('/api/settings/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, id }) });
+      const r = await fetch('/api/settings/test', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ kind, id }) });
       const j = await r.json();
       if (kind === 'provider' && j.ok && j.models) setModels((m) => ({ ...m, [id]: j.models }));
       return j;

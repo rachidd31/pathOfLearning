@@ -9,6 +9,7 @@ import { PRO } from '@/lib/professions';
 import { Puzzle } from 'lucide-react';
 import { Plus, Paperclip, BookOpen, Timer, PenLine, Settings2, EyeOff, ChevronRight, ChevronLeft, ChevronDown, Check, X, Search, Cpu, CalendarDays } from 'lucide-react';
 import { GOALS, QUICK, chipLabel, bucketOf } from '@/lib/deadline';
+import { byokHeaders } from '@/lib/byok-client';
 
 export const ComposerBridge = createContext(null);
 
@@ -145,7 +146,7 @@ async function loadModels() {
   const cfg = await fetch('/api/settings').then((r) => r.json());
   const ready = Object.entries(cfg.providers || {}).filter(([, p]) => p.ready);
   const lists = await Promise.all(ready.map(async ([id, p]) => {
-    try { const r = await fetch('/api/settings/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'provider', id }) }).then((x) => x.json()); return (r.models || []).map((m) => ({ provider: id, providerLabel: p.label, model: m })); } catch (e) { return []; }
+    try { const r = await fetch('/api/settings/test', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ kind: 'provider', id }) }).then((x) => x.json()); return (r.models || []).map((m) => ({ provider: id, providerLabel: p.label, model: m })); } catch (e) { return []; }
   }));
   cache = { at: Date.now(), models: lists.flat(), main: cfg.llm?.default };
   return cache;

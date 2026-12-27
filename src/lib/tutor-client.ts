@@ -1,6 +1,7 @@
 // Browser-side client for the tutor API.
 // When the model fails (no API key) and the topic is one of the welcome examples, the demo tutor answers instead.
 import { demoChat, demoJson } from './demo/tutor';
+import { byokHeaders } from './byok-client';
 // Same shape the app was written against: tutor(messages, opts) → {text}, tutor.json(prompt, opts), tutor.limits()
 export type Msg = { role: 'user' | 'assistant'; content: string };
 type Opts = { onText?: (p: { text: string; delta: string }) => void; images?: Blob[]; modelTier?: 'quick' | 'default' | 'complex'; task?: 'chat' | 'concept' | 'roadmap' | 'lens' | 'memory'; signal?: AbortSignal; model?: { provider: string; model: string } | null; pics?: string[]; maxTokens?: number };
@@ -10,6 +11,7 @@ const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new
 async function fail(res: Response): Promise<never> {
   let body: { code?: string; message?: string } = {};
   try { body = await res.json(); } catch {}
+  if (body.code === 'no_key' && typeof window !== 'undefined') window.dispatchEvent(new Event('pol-ask-key')); // online demo: open the key screen
   throw { code: res.status === 429 ? 'rate_limited' : body.code || 'error', message: body.message || res.statusText };
 }
 
@@ -19,7 +21,7 @@ let demoOn = false; // set after the first failed call that the demo could answe
 export function createTutor() {
   const real = async (messages: Msg[], opts: Opts = {}) => {
     const images = opts.images?.length ? await Promise.all(opts.images.map(toDataUrl)) : undefined;
-    const res = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, tier: opts.modelTier, task: opts.task, images, model: opts.model || undefined }), signal: opts.signal });
+    const res = await fetch('/api/tutor', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ messages, tier: opts.modelTier, task: opts.task, images, model: opts.model || undefined }), signal: opts.signal });
     if (!res.ok || !res.body) await fail(res);
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
@@ -35,7 +37,7 @@ export function createTutor() {
     return { text, truncated: false };
   };
   const realJson = async (prompt: string, opts: Opts = {}) => {
-    const res = await fetch('/api/tutor/json', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, tier: opts.modelTier, task: opts.task, model: opts.model || threadModel || undefined, images: opts.pics, maxTokens: opts.maxTokens }), signal: opts.signal });
+    const res = await fetch('/api/tutor/json', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ prompt, tier: opts.modelTier, task: opts.task, model: opts.model || threadModel || undefined, images: opts.pics, maxTokens: opts.maxTokens }), signal: opts.signal });
     if (!res.ok) await fail(res);
     return res.json();
   };

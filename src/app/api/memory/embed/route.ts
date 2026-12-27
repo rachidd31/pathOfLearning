@@ -1,6 +1,7 @@
 import { embedMany } from 'ai';
 import { readConfig } from '@/lib/config';
 import { embeddingModelFor } from '@/lib/models';
+import { redact } from '@/lib/visitor-key';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     const { embeddings } = await embedMany({ model: embeddingModelFor(cfg.embedding, cfg), values: texts.slice(0, 16).map((t) => String(t).slice(0, 2000)) });
     return Response.json({ vectors: embeddings });
   } catch (e) {
-    console.error('[embed]', e);
+    console.error('[embed]', redact(e));
     return Response.json({ vectors: null });
   }
 }

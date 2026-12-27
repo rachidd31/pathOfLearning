@@ -1,16 +1,14 @@
 // Explorable lessons (Brilliant-style): the tutor writes a lesson as JSON (screens + widgets + questions);
 // our own polished components draw it, so every lesson looks and moves the same and the model cannot break it.
 import 'server-only';
-import fs from 'node:fs';
-import path from 'node:path';
 import { tool, jsonSchema } from 'ai';
+import { readText, writeText } from '@/lib/artifact-store';
 
-const DIR = path.join(process.cwd(), '.data', 'explorables');
 export const validId = (id: string) => /^[a-z0-9]{4,30}$/.test(id);
 const TYPES = ['neural-net', 'function-plot', 'vectors', 'probability', 'array-sort', 'graph-path'];
 
-export function readLesson(id: string) { try { return JSON.parse(fs.readFileSync(path.join(DIR, id + '.json'), 'utf8')); } catch { return null; } }
-export function saveLesson(lesson: any) {
+export async function readLesson(id: string) { if (!validId(id)) return null; try { const t = await readText(`explorables/${id}.json`); return t ? JSON.parse(t) : null; } catch { return null; } }
+export async function saveLesson(lesson: any) {
   if (!lesson || !Array.isArray(lesson.steps) || !lesson.steps.length) return { ok: false as const, error: 'lesson.steps must be a non-empty array' };
   const steps = lesson.steps.slice(0, 14);
   for (const [k, s] of steps.entries()) {
@@ -21,7 +19,7 @@ export function saveLesson(lesson: any) {
   const json = JSON.stringify({ title: String(lesson.title || 'Lesson').slice(0, 90), steps, at: Date.now() });
   if (json.length > 200_000) return { ok: false as const, error: 'lesson too big' };
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, id + '.json'), json);
+  await writeText(`explorables/${id}.json`, json);
   return { ok: true as const, id };
 }
 
@@ -53,5 +51,5 @@ export const explorableTool = () => tool({
 ${EXPLORABLE_GUIDE}
 On success put the returned marker alone on its own line in your reply, then one line on what they will do.`,
   inputSchema: jsonSchema<{ lesson: any }>({ type: 'object', properties: { lesson: { type: 'object', description: 'The lesson JSON: { title, steps: [...] }' } }, required: ['lesson'] }),
-  execute: async ({ lesson }) => { const l = typeof lesson === 'string' ? (() => { try { return JSON.parse(lesson); } catch { return null; } })() : lesson; const r = saveLesson(l); return r.ok ? { ok: true, marker: `[explore:${r.id}]` } : r; }
+  execute: async ({ lesson }) => { const l = typeof lesson === 'string' ? (() => { try { return JSON.parse(lesson); } catch { return null; } })() : lesson; const r = await saveLesson(l); return r.ok ? { ok: true, marker: `[explore:${r.id}]` } : r; }
 });

@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import rough from 'roughjs';
 import { Ink, INK } from './ink';
+import { byokHeaders } from '@/lib/byok-client';
 
 const COLORS = [INK.red, INK.blue, INK.green, INK.purple, INK.orange, INK.pink];
 const PRINT = "'Patrick Hand', 'Caveat', cursive";
@@ -14,7 +15,7 @@ function usePoints(img, labels, hint) {
   const [pts, setPts] = useState(null); const key = img ? img.id + '|' + labels.join('|') : '';
   useEffect(() => {
     if (!img || !labels.length) { setPts({}); return; } let live = true;
-    fetch('/api/illustrations/locate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: img.id, labels, hint }) })
+    fetch('/api/illustrations/locate', { method: 'POST', headers: byokHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ id: img.id, labels, hint }) })
       .then((r) => r.json()).then((j) => live && setPts(j.points || {})).catch(() => live && setPts({}));
     return () => { live = false; };
   }, [key]);
